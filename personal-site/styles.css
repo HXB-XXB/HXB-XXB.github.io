@@ -59,6 +59,12 @@ body {
   position: relative;
 }
 
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning * {
+  transition: none !important;
+}
+
 /* Minimal background decor */
 .bg-decor {
   position: fixed;
@@ -376,6 +382,35 @@ button {
   grid-template-columns: repeat(2, 1fr);
 }
 
+/* Host for closed shadow DOM social cards */
+.social-shadow-host {
+  display: block;
+}
+
+/* URL ?cards= / ?sections= filter */
+.card-hidden,
+.section-hidden,
+.nav-hidden {
+  display: none !important;
+}
+
+/* Closed shadow: host[data-show-cards] drives which social cards show */
+:host([data-show-cards]) .social-card {
+  display: none !important;
+}
+:host([data-show-cards~="social-qq"]) .social-card[data-card="social-qq"],
+:host([data-show-cards~="social-github"]) .social-card[data-card="social-github"],
+:host([data-show-cards~="social-x"]) .social-card[data-card="social-x"],
+:host([data-show-cards~="social-discord"]) .social-card[data-card="social-discord"],
+:host([data-show-cards~="social-bilibili"]) .social-card[data-card="social-bilibili"] {
+  display: flex !important;
+}
+
+/* empty filter string => hide all social cards when filter mode on */
+:host([data-show-cards=""]) .social-card {
+  display: none !important;
+}
+
 .stack-card .stack-tags {
   display: flex;
   flex-wrap: wrap;
@@ -421,19 +456,30 @@ button {
   padding: 14px 16px;
 }
 
-.link-badge {
+.link-icon {
   width: 40px;
   height: 40px;
+  min-width: 40px;
   border-radius: 12px;
-  background: linear-gradient(145deg, var(--accent), #7c8aff);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(88, 101, 242, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
 }
+.link-icon svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  flex-shrink: 0;
+}
+.link-icon.github { background: #24292f; color: #fff; }
+[data-theme="dark"] .link-icon.github { background: #f0f6fc; color: #24292f; }
+.link-icon.scratch { background: #458fff; color: #fff; }
+.link-icon.v2ex { background: #171718; color: #fff; }
+[data-theme="dark"] .link-icon.v2ex { background: #f5f5f5; color: #171718; }
+.link-icon.florr { background: transparent; color: #fff; }
 
 .link-body {
   display: flex;
@@ -628,4 +674,120 @@ button {
 img {
   width: 100%;
   height: auto;
+}
+
+/* View Transition: expanding circle reveals the real new-themed page */
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  pointer-events: none !important;
+}
+
+html.theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 9999;
+  animation: theme-circle-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none !important;
+}
+
+@keyframes theme-circle-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+/* Fallback solid circle (no View Transitions API) */
+.theme-circle {
+  position: fixed;
+  z-index: 99999;
+  border-radius: 50%;
+  pointer-events: none !important;
+  transform: scale(0);
+  opacity: 1;
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
+  -webkit-mask-image: radial-gradient(circle, #000 55%, transparent 72%);
+  mask-image: radial-gradient(circle, #000 55%, transparent 72%);
+  will-change: transform, opacity;
+}
+
+.theme-circle.expand {
+  transform: scale(1);
+}
+
+.theme-circle.fade-out {
+  opacity: 0;
+}
+
+/* Language dropdown */
+.lang-wrap {
+  position: relative;
+}
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 132px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.06);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: top right;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s ease;
+  z-index: 200;
+}
+
+.lang-menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.lang-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lang-option:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.lang-option.active {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
